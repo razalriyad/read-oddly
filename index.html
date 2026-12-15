@@ -29,6 +29,13 @@ button{font:inherit}
 .selector button:last-child{border-right:0}
 .selector button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .refresh{width:48px;height:48px;border:1px solid var(--line);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:3px}
+.mode-switch{display:flex;gap:6px;align-items:center}
+.mode-switch button{height:36px;padding:0 10px;border:1px solid rgba(240,238,232,.2);border-radius:3px;background:rgba(25,24,22,.88);color:#96938c;font:10px var(--mono);letter-spacing:.06em;white-space:nowrap;cursor:pointer}
+.mode-switch button[aria-pressed="true"]{background:#f0eee8;color:#171715;border-color:#f0eee8}
+body.light .mode-switch button{background:rgba(240,238,232,.92);color:#85817a;border-color:rgba(33,31,29,.2)}
+body.light .mode-switch button[aria-pressed="true"]{background:#211f1d;color:#f0eee8;border-color:#211f1d}
+@media(max-width:600px){.mode-switch{gap:4px}.mode-switch button{height:32px;padding:0 7px;font-size:8px;letter-spacing:.025em}}
+
 .refresh svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .preview-stage{width:100%;min-height:620px;background:#10100f;display:flex;justify-content:center;align-items:center;padding:24px;overflow:hidden;transition:padding .25s}
 body.light .preview-stage{background:#dedbd3}
@@ -95,7 +102,18 @@ body.light #book{--fb-control-bg:rgba(240,238,232,.9);--fb-control-fg:#211f1d;--
  function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
  async function saveIssue(buf,name){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({data:buf,name},'default');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
  async function getIssue(){const db=await openDB();return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).get('default');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
- async function mount(buf){loading.classList.add('show');empty.style.display='none';if(book){try{book.destroy()}catch(e){}}bookEl.innerHTML='';bookEl.style.display='block';try{book=PDFlipbook.create(bookEl,{data:new Uint8Array(buf),duration:520,edgeSize:.14,cornerFold:true,arrows:true,pageNumbers:true,displayMode:'auto',controls:true,zoomSteps:[1,1.5,2,3],shadow:'fullscreen'});loading.classList.remove('show')}catch(e){loading.classList.remove('show');empty.style.display='flex';empty.textContent='COULD NOT OPEN ISSUE';console.error(e)}}
+ async function mount(buf){loading.classList.add('show');empty.style.display='none';if(book){try{book.destroy()}catch(e){}}bookEl.innerHTML='';bookEl.style.display='block';try{book=PDFlipbook.create(bookEl,{data:new Uint8Array(buf),duration:520,edgeSize:.14,cornerFold:true,arrows:true,pageNumbers:true,displayMode:'auto',controls:true,zoomSteps:[1,1.5,2,3],shadow:'fullscreen'});
+ const oldModeButton=book.btnMode;
+ if(oldModeButton&&oldModeButton.parentNode){
+  const switcher=document.createElement('div');switcher.className='mode-switch';switcher.setAttribute('role','group');switcher.setAttribute('aria-label','Page spread');
+  const single=document.createElement('button');single.type='button';single.textContent='SINGLE SPREAD';single.setAttribute('aria-pressed','false');
+  const double=document.createElement('button');double.type='button';double.textContent='DOUBLE SPREAD';double.setAttribute('aria-pressed','true');
+  function selectMode(mode){book.setDisplayMode(mode);single.setAttribute('aria-pressed',String(mode==='single'));double.setAttribute('aria-pressed',String(mode==='double'))}
+  single.addEventListener('click',()=>selectMode('single'));double.addEventListener('click',()=>selectMode('double'));
+  switcher.append(single,double);oldModeButton.replaceWith(switcher);
+  const initial=book.mode==='single'?'single':'double';single.setAttribute('aria-pressed',String(initial==='single'));double.setAttribute('aria-pressed',String(initial==='double'));
+ }
+ loading.classList.remove('show')}catch(e){loading.classList.remove('show');empty.style.display='flex';empty.textContent='COULD NOT OPEN ISSUE';console.error(e)}}
  async function restore(force=false){try{loading.classList.add('show');empty.style.display='none';if(!force){const issue=await getIssue();if(issue&&issue.data){await mount(issue.data);return}}const response=await fetch(PUBLISHED_ISSUE_URL,{mode:'cors',cache:'no-store'});if(!response.ok)throw new Error('Magazine download failed: '+response.status);const buf=await response.arrayBuffer();if(!buf.byteLength)throw new Error('Magazine file is empty');try{await saveIssue(buf,'ODDLY Magazine.pdf')}catch(cacheError){console.warn('Could not cache magazine locally:',cacheError)}await mount(buf)}catch(e){console.error('Could not load published ODDLY issue:',e);loading.classList.remove('show');empty.style.display='flex';empty.textContent='ISSUE COULD NOT LOAD. TAP TO SELECT A PDF.'}}
  document.getElementById('theme').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('oddly-theme',document.body.classList.contains('light')?'light':'dark')});
  if(localStorage.getItem('oddly-theme')==='light')document.body.classList.add('light');
