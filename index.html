@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171715">
+<title>ODDLY — Magazine Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One+SC&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#171715;--fg:#f0eee8;--muted:#96938c;--line:rgba(240,238,232,.19);--control-bg:transparent;--control-fg:var(--fg);--paper:#f2f0e9;--accent:#df8068;--mono:'DM Mono',monospace;--sans:'Manrope',Arial,sans-serif}
+*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{background:var(--bg);color:var(--fg);font-family:var(--sans);-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+body.light{color-scheme:light;--bg:#f0eee8;--fg:#211f1d;--muted:#85817a;--line:rgba(33,31,29,.2);--control-fg:#211f1d}
+#app{height:100dvh;min-height:100svh;display:grid;grid-template-rows:76px 1fr;position:relative;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom)}
+.topbar{height:76px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid var(--line);position:relative;z-index:20}
+.left,.right{display:flex;align-items:center;gap:14px}.right{justify-content:flex-end}.brand{font-weight:900;font-size:30px;letter-spacing:-1.6px;line-height:1;text-align:center;color:var(--fg);font-family:'Bowlby One SC',var(--sans)}
+.brand small{font:400 10px var(--mono);letter-spacing:.12em;color:var(--muted);display:block;margin-top:7px}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;border-radius:2px;transition:background .2s,border-color .2s}
+.iconbtn:hover{background:var(--line)}.iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.right .wordmark{font:400 11px var(--mono);letter-spacing:.12em;color:var(--muted);margin-right:4px}
+.reader{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden}
+#book{position:absolute;inset:0;width:100%;height:100%;--fb-bg:transparent;--fb-control-bg:rgba(25,24,22,.88);--fb-control-fg:#f0eee8;--fb-counter-fg:#96938c}
+body.light #book{--fb-control-bg:rgba(240,238,232,.9);--fb-control-fg:#211f1d;--fb-counter-fg:#85817a}
+#book:empty{display:none}
+.empty{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10.5vh;cursor:pointer}
+.empty span{font:400 12px var(--mono);letter-spacing:.12em;color:var(--muted);text-transform:uppercase;cursor:pointer}
+#file{display:none}
+.loading{position:absolute;inset:0;display:none;place-items:center;font:11px var(--mono);letter-spacing:.1em;color:var(--muted);background:var(--bg);z-index:15}
+.loading.show{display:grid}
+@media(max-width:600px){#app{grid-template-rows:64px 1fr;padding-left:14px;padding-right:14px}.topbar{height:64px}.brand{font-size:26px}.iconbtn{width:40px;height:40px}.right .wordmark{display:none}.empty{padding-bottom:12vh}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+<div class="left"><button class="iconbtn" id="theme" aria-label="Toggle theme" title="Toggle theme"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18z"/><path d="M12 3a9 9 0 0 1 0 18"/></svg></button></div>
+<div class="brand">ODDLY</div>
+<div class="right"><span class="wordmark">ODDLY</span><button class="iconbtn" id="fullscreen" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button></div>
+</header>
+<main class="reader" id="reader"><div id="book"></div><div class="empty" id="empty" title="Tap to open your PDF"><span>ISSUE NOT PUBLISHED YET</span></div><div class="loading" id="loading">PREPARING YOUR ISSUE…</div><input type="file" id="file" accept="application/pdf,.pdf"></main>
+</div>
+<script src="https://cdn.jsdelivr.net/gh/SympleNZ/PDFlipbook@99d46380ea37394d8c83c95f6d7cc8e9a0129986/pdflipbook.js"></script>
+<script>
+(function(){
+ const bookEl=document.getElementById('book'), empty=document.getElementById('empty'), loading=document.getElementById('loading'), fileInput=document.getElementById('file');
+ let book=null; const DB='oddly-reader', STORE='issue';
+ const PUBLISHED_ISSUE_URL='https://9cvhdb2iipxkrbmg.public.blob.vercel-storage.com/oddly-99-final-optimised%282%29.pdf';
+ function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+ async function saveIssue(buf,name){const db=await openDB();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put({data:buf,name},'default');tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
+ async function getIssue(){const db=await openDB();return new Promise((resolve,reject)=>{const req=db.transaction(STORE).objectStore(STORE).get('default');req.onsuccess=()=>resolve(req.result||null);req.onerror=()=>reject(req.error)})}
+ async function mount(buf){loading.classList.add('show');empty.style.display='none';if(book){try{book.destroy()}catch(e){}}bookEl.innerHTML='';bookEl.style.display='block';try{book=PDFlipbook.create(bookEl,{data:new Uint8Array(buf),duration:520,edgeSize:.14,cornerFold:true,arrows:true,pageNumbers:true,displayMode:'auto',controls:true,zoomSteps:[1,1.5,2,3],shadow:'fullscreen'});loading.classList.remove('show')}catch(e){loading.classList.remove('show');empty.style.display='flex';empty.classList.add('show-picker');console.error(e)}}
+ async function restore(){try{const issue=await getIssue();if(issue&&issue.data){await mount(issue.data);return}loading.classList.add('show');empty.style.display='none';const response=await fetch(PUBLISHED_ISSUE_URL,{mode:'cors',cache:'no-store'});if(!response.ok)throw new Error('Magazine download failed: '+response.status);const buf=await response.arrayBuffer();if(!buf.byteLength)throw new Error('Magazine file is empty');try{await saveIssue(buf,'ODDLY Magazine.pdf')}catch(cacheError){console.warn('Could not cache magazine locally:',cacheError)}await mount(buf)}catch(e){console.error('Could not load published ODDLY issue:',e);loading.classList.remove('show');empty.style.display='flex';empty.classList.add('show-picker')}}
+ document.getElementById('theme').addEventListener('click',()=>{document.body.classList.toggle('light');localStorage.setItem('oddly-theme',document.body.classList.contains('light')?'light':'dark')});
+ if(localStorage.getItem('oddly-theme')==='light')document.body.classList.add('light');
+ document.getElementById('fullscreen').addEventListener('click',()=>{const target=document.getElementById('app');if(!document.fullscreenElement){(target.requestFullscreen||target.webkitRequestFullscreen)?.call(target)}else{(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)}});
+ function choose(){fileInput.click()}empty.addEventListener('click',choose);
+ fileInput.addEventListener('change',async e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.type!=='application/pdf'&&!file.name.toLowerCase().endsWith('.pdf'))return;loading.classList.add('show');const buf=await file.arrayBuffer();try{await saveIssue(buf,file.name);await mount(buf)}catch(err){loading.classList.remove('show');empty.style.display='flex';empty.classList.add('show-picker');alert('Could not save this issue in this browser. Please try again.')}fileInput.value=''});
+ restore();
+})();
+</script>
+</body>
+</html>
