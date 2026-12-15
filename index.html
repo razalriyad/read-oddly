@@ -19,9 +19,9 @@ button{font:inherit}
 .brand .dot{color:var(--accent)}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;border-radius:2px}
 .iconbtn:hover{background:var(--line)}.iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.readhint{margin:54px 0 52px;padding:0 2px;color:var(--muted);font:11px var(--mono);letter-spacing:.16em;text-transform:uppercase}
-.readhint b{color:var(--accent);font-weight:500;margin-right:12px}
-.preview-section{border-top:1px solid var(--line);padding-top:30px}
+
+
+.preview-section{padding-top:22px}
 .section-label{font:11px var(--mono);letter-spacing:.16em;color:var(--muted);text-transform:uppercase;margin-bottom:28px}
 .preview-tools{display:flex;align-items:center;justify-content:center;gap:18px;margin:0 auto 30px}
 .selector{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
@@ -46,7 +46,7 @@ body.light #book{--fb-control-bg:rgba(240,238,232,.9);--fb-control-fg:#211f1d;--
 @media(max-width:600px){
  #app{padding-left:14px;padding-right:14px}
  .topbar{height:64px;min-height:64px}.brand{font-size:26px}.iconbtn{width:40px;height:40px}
- .readhint{margin:38px 0 38px;font-size:9px;letter-spacing:.12em}
+
  .preview-section{padding-top:24px}.section-label{font-size:9px;margin-bottom:22px}
  .preview-tools{gap:10px;margin-bottom:20px}
  .selector{flex:1;max-width:330px}.selector button{min-width:0;flex:1;padding:0 8px;height:44px;font-size:9px;letter-spacing:.07em}
@@ -65,7 +65,7 @@ body.light #book{--fb-control-bg:rgba(240,238,232,.9);--fb-control-fg:#211f1d;--
  <div class="brand">ODDLY<span class="dot">.</span></div>
  <div class="right"><button class="iconbtn" id="fullscreen" aria-label="Fullscreen" title="Fullscreen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M3 16v3a2 2 0 0 0 2 2h3"/></svg></button></div>
 </header>
-<div class="readhint"><b>↗</b> READ NOW — DRAG UP OR FLIP A PAGE</div>
+
 <section class="preview-section">
  <div class="section-label">LIVE PREVIEW / INTERACTIVE ISSUE</div>
  <div class="preview-tools">
