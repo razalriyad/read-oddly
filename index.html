@@ -28,7 +28,13 @@ body.light #book{--fb-control-bg:rgba(240,238,232,.9);--fb-control-fg:#211f1d;--
 #file{display:none}
 .loading{position:absolute;inset:0;display:none;place-items:center;font:11px var(--mono);letter-spacing:.1em;color:var(--muted);background:var(--bg);z-index:15}
 .loading.show{display:grid}
-@media(max-width:600px){#app{grid-template-rows:64px 1fr;padding-left:14px;padding-right:14px}.topbar{height:64px}.brand{font-size:26px}.iconbtn{width:40px;height:40px}.right .wordmark{display:none}.empty{padding-bottom:12vh}}
+@media(max-width:600px){
+ #app{grid-template-rows:64px 1fr;padding-left:14px;padding-right:14px}
+ .topbar{height:64px}.brand{font-size:26px}.iconbtn{width:40px;height:40px}.right .wordmark{display:none}
+ .empty{padding-bottom:12vh}
+ /* Keep the flipbook controls anchored to the viewport while centering the page spread beside the navigation arrows. */
+ #book canvas{transform:translateY(20vh)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
